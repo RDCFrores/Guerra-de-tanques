@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Brick Game: Tank Battle Pro</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="console">
+        <div class="screen-border">
+            <div id="overlay">PRESIONA ESPACIO<br>PARA EMPEZAR</div>
+            <canvas id="gameCanvas" width="400" height="400"></canvas>
+        </div>
+        
+        <div class="status-panel">
+            <h3>STATUS</h3>
+            <div class="stat-box">
+                <span class="label">NIVEL</span>
+                <span id="levelDisplay" class="value">1</span>
+            </div>
+            <div class="stat-box">
+                <span class="label">VIDAS</span>
+                <span id="livesDisplay" class="value">3</span>
+            </div>
+            <div id="enemyBox" class="stat-box">
+                <span id="enemyLabel" class="label">ENEMIGOS</span>
+                <span id="enemyValue" class="value">8</span>
+            </div>
+            <div class="stat-box">
+                <span class="label">RECORD</span>
+                <span id="highScoreDisplay" class="value">1</span>
+            </div>
+        </div>
+    </div>
+    <script src="script.js"></script>
+</body>
+</html>
