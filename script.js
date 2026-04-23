@@ -7,6 +7,11 @@ const enemyValue = document.getElementById("enemyValue");
 const highScoreDisp = document.getElementById("highScoreDisplay");
 const overlay = document.getElementById("overlay");
 
+// Referencias de Audio
+const sndLaser = document.getElementById("sndLaser");
+const sndExplosion = document.getElementById("sndExplosion");
+const sndGameOver = document.getElementById("sndGameOver");
+
 const gridSize = 20;
 const totalBlocks = canvas.width / gridSize;
 const colorEnemy = "#2c351a";
@@ -25,6 +30,12 @@ let bullets = [];
 let highScore = localStorage.getItem("tankHighScore") || 1;
 highScoreDisp.innerText = highScore;
 
+// Función para reproducir sonidos sin retraso
+function playSound(audio) {
+    audio.currentTime = 0;
+    audio.play();
+}
+
 function drawBlock(x, y, color) {
     ctx.fillStyle = color;
     ctx.fillRect(Math.floor(x) * gridSize + 1, Math.floor(y) * gridSize + 1, gridSize - 2, gridSize - 2);
@@ -32,7 +43,6 @@ function drawBlock(x, y, color) {
 
 function drawTank(t, color) {
     const {x, y, dir, isBoss} = t;
-    
     if (isBoss) {
         drawBlock(x, y, color); 
         drawBlock(x-1, y-1, color); drawBlock(x+1, y-1, color);
@@ -69,13 +79,7 @@ function initLevel() {
 
 function spawnEnemy() {
     if (enemiesRemaining > 0 && enemies.length < 4 && !bossActive) {
-        enemies.push({ 
-            x: Math.floor(Math.random()*(totalBlocks-2))+1, 
-            y: 2, 
-            dir: 'down', 
-            hp: 1, 
-            isBoss: false 
-        });
+        enemies.push({ x: Math.floor(Math.random()*(totalBlocks-2))+1, y: 2, dir: 'down', hp: 1, isBoss: false });
     }
 }
 
@@ -83,12 +87,7 @@ function spawnBoss() {
     bossActive = true;
     enemies = []; 
     enemyLabel.innerText = "JEFE HP";
-    enemies.push({ 
-        x: 10, y: 3, 
-        dir: 'right', 
-        hp: 5 + (currentLevel * 2), 
-        isBoss: true 
-    });
+    enemies.push({ x: 10, y: 3, dir: 'right', hp: 5 + (currentLevel * 2), isBoss: true });
     updateUI();
 }
 
@@ -116,18 +115,23 @@ function update() {
             bullets.splice(i, 1); continue;
         }
 
+        // IMPACTO AL JUGADOR
         if (b.owner === 'enemy' && Math.floor(b.x) === player.x && Math.floor(b.y) === player.y) {
             bullets.splice(i, 1);
             lives--;
             updateUI();
             if (lives <= 0) {
                 gameState = 'GAMEOVER';
+                playSound(sndGameOver); // SONIDO GAME OVER
                 overlay.innerHTML = "GAME OVER<br><br>Presiona Espacio<br>para reintentar";
                 overlay.style.display = "flex";
+            } else {
+                playSound(sndExplosion); // SONIDO EXPLOSIÓN (jugador herido)
             }
             return;
         }
 
+        // IMPACTO DEL JUGADOR A ENEMIGOS
         if (b.owner === 'player') {
             enemies.forEach((en, ei) => {
                 let hitBoss = en.isBoss && Math.abs(b.x - en.x) <= 1 && Math.abs(b.y - en.y) <= 1;
@@ -136,6 +140,7 @@ function update() {
                 if (hitBoss || hitNormal) {
                     en.hp--;
                     bullets.splice(i, 1);
+                    playSound(sndExplosion); // SONIDO EXPLOSIÓN (enemigo impactado)
                     if (en.isBoss) updateUI();
                     if (en.hp <= 0) {
                         enemies.splice(ei, 1);
@@ -157,30 +162,20 @@ function update() {
 
     enemies.forEach(en => {
         drawTank(en, en.isBoss ? colorBoss : colorEnemy);
-        
         if (en.isBoss) {
-            if (en.dir === 'right') en.x += 0.5;
-            else en.x -= 0.5;
-
+            if (en.dir === 'right') en.x += 0.5; else en.x -= 0.5;
             if (en.x >= totalBlocks - 3) en.dir = 'left';
             if (en.x <= 2) en.dir = 'right';
-
-            if (Math.random() < 0.15) {
-                bullets.push({x: Math.floor(en.x), y: en.y + 2, dir: 'down', owner: 'enemy'});
-            }
+            if (Math.random() < 0.15) bullets.push({x: Math.floor(en.x), y: en.y + 2, dir: 'down', owner: 'enemy'});
         } else {
             if (Math.random() < 0.05) {
                 const dirs = ['up', 'down', 'left', 'right'];
                 en.dir = dirs[Math.floor(Math.random() * dirs.length)];
             }
-            if (Math.random() < 0.08) {
-                bullets.push({x: en.x, y: en.y, dir: en.dir, owner: 'enemy'});
-            }
+            if (Math.random() < 0.08) bullets.push({x: en.x, y: en.y, dir: en.dir, owner: 'enemy'});
             let nX = en.x, nY = en.y;
             if (en.dir === 'up') nY--; else if (en.dir === 'down') nY++; else if (en.dir === 'left') nX--; else if (en.dir === 'right') nX++;
-            if (nX >= 1 && nX < totalBlocks - 1 && nY >= 1 && nY < totalBlocks - 1) {
-                en.x = nX; en.y = nY;
-            }
+            if (nX >= 1 && nX < totalBlocks - 1 && nY >= 1 && nY < totalBlocks - 1) { en.x = nX; en.y = nY; }
         }
     });
 }
@@ -192,6 +187,7 @@ window.addEventListener("keydown", e => {
             gameState = 'PLAYING'; overlay.style.display = "none";
         } else if (bullets.filter(b => b.owner === 'player').length < 2) {
             bullets.push({x: player.x, y: player.y, dir: player.dir, owner: 'player'});
+            playSound(sndLaser); // SONIDO LÁSER
         }
     }
     if (gameState === 'PLAYING') {
@@ -200,9 +196,7 @@ window.addEventListener("keydown", e => {
         else if (e.key === "ArrowDown") { nY++; player.dir = 'down'; }
         else if (e.key === "ArrowLeft") { nX--; player.dir = 'left'; }
         else if (e.key === "ArrowRight") { nX++; player.dir = 'right'; }
-        if (nX >= 1 && nX < totalBlocks - 1 && nY >= 1 && nY < totalBlocks - 1) {
-            player.x = nX; player.y = nY;
-        }
+        if (nX >= 1 && nX < totalBlocks - 1 && nY >= 1 && nY < totalBlocks - 1) { player.x = nX; player.y = nY; }
     }
 });
 
